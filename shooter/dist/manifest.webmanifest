@@ -1,0 +1,11 @@
+{
+  "name": "Operation Kestrel",
+  "short_name": "Kestrel",
+  "description": "Moderner Militär-Arena-FPS im Browser",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0a0d10",
+  "theme_color": "#0a0d10",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
