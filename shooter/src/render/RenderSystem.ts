@@ -97,6 +97,7 @@ export class RenderSystem {
     this.hemi.color.setRGB(...p.hemiSky); this.hemi.groundColor.setRGB(...p.hemiGround); this.hemi.intensity = p.hemiIntensity;
     this.vmSun.color.copy(this.sun.color);
     this.vmHemi.color.copy(this.hemi.color); this.vmHemi.groundColor.copy(this.hemi.groundColor);
+    this.vmHemi.intensity = 0.5 * (p.vmFill ?? 1);
     this.vmSun.position.copy(this.sunDir).multiplyScalar(10);
     this.lights.boost = p.lampBoost;
     this.postParams.bloom = p.bloom; this.postParams.saturation = p.saturation; this.postParams.contrast = p.contrast;

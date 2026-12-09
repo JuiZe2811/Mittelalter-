@@ -21,6 +21,8 @@ export interface EnvPreset {
   exposure: number;
   /** Multiplikator für Lampenhelligkeit (Nacht heller) */
   lampBoost: number;
+  /** Zusatzhelligkeit für die Waffe in der Ego-Ansicht (Hemisphären-Faktor, Standard 1) */
+  vmFill?: number;
   bloom: number;
   saturation: number;
   contrast: number;
@@ -38,10 +40,10 @@ export const ENV_PRESETS: Record<EnvPreset['id'], EnvPreset> = {
   night: {
     id: 'night', label: 'Nachteinsatz',
     zenith: [0.002, 0.006, 0.02], horizon: [0.03, 0.05, 0.085], ground: [0.01, 0.012, 0.016],
-    sunDir: [0.45, 0.6, -0.5], sunColor: [0.45, 0.6, 1.0], sunLight: 0.7, cloudCover: 0.25, stars: 1,
+    sunDir: [0.45, 0.6, -0.5], sunColor: [0.45, 0.6, 1.0], sunLight: 1.1, cloudCover: 0.25, stars: 1,
     fogColor: [0.02, 0.03, 0.05], fogDensity: 0.0085,
-    hemiSky: [0.12, 0.17, 0.3], hemiGround: [0.04, 0.045, 0.05], hemiIntensity: 0.45,
-    envIntensity: 0.3, exposure: 1.55, lampBoost: 1.5, bloom: 0.55, saturation: 1.0, contrast: 1.1,
+    hemiSky: [0.2, 0.28, 0.46], hemiGround: [0.07, 0.08, 0.1], hemiIntensity: 0.75,
+    envIntensity: 0.5, exposure: 1.75, lampBoost: 1.5, bloom: 0.55, saturation: 1.0, contrast: 1.08, vmFill: 5,
   },
   fog: {
     id: 'fog', label: 'Nebel im Morgengrauen',
