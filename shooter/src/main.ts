@@ -1,3 +1,4 @@
+import { isMobile } from './core/Platform';
 import './ui/styles.css';
 import { Game } from './game/Game';
 import { initUI } from './ui/UI';
@@ -24,6 +25,12 @@ async function boot(): Promise<void> {
   document.addEventListener('visibilitychange', () => { if (document.hidden) game.pause(); });
   await game.init((p, t) => { if (fill) fill.style.width = Math.round(p * 100) + '%'; if (text) text.textContent = t; });
   initUI(game);
+  // Android-Zurück-Geste / Zurück-Taste: im Spiel pausieren statt die Seite zu verlassen
+  if (isMobile) {
+    let guarded = false;
+    game.events.on('state', (st) => { if (st === 'playing' && !guarded) { guarded = true; history.pushState({ kestrel: 1 }, ''); } });
+    window.addEventListener('popstate', () => { if (game.state === 'playing') game.pause(); if (guarded) history.pushState({ kestrel: 1 }, ''); });
+  }
   game.start();
   const ld = document.getElementById('loading');
   if (ld) { ld.style.transition = 'opacity .5s'; ld.style.opacity = '0'; setTimeout(() => ld.remove(), 520); }

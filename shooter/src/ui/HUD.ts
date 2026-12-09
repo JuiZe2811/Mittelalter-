@@ -54,7 +54,16 @@ export class HUD {
       feed: q('h-feed'), banner: q('h-banner'), bannerA: q('h-ba'), bannerB: q('h-bb'), toast: q('h-toast'), hint: q('h-hint'), lock: q('h-lock'),
     };
     for (let i = 0; i < 4; i++) { const d = document.createElement('i'); this.el.dmg.appendChild(d); this.dmgDirs.push({ el: d, t: 0 }); }
-    this.el.slots.innerHTML = WEAPON_IDS.map((id, i) => `<span data-w="${id}">${i + 1}</span>`).join('');
+    const SHORT: Record<string, string> = { ar: 'AR', sg: 'PUMP', sr: 'SNIPER' };
+    this.el.slots.innerHTML = WEAPON_IDS.map((id, i) => `<span data-w="${id}"><b>${i + 1}</b><i>${SHORT[id] ?? id}</i></span>`).join('');
+    // Touch: Waffe direkt antippen
+    this.el.slots.addEventListener('pointerdown', (e) => {
+      const t = (e.target as HTMLElement).closest('span') as HTMLElement | null;
+      if (!t || !this.game.input.touchActive) return;
+      e.preventDefault(); e.stopPropagation();
+      const i = WEAPON_IDS.indexOf(t.dataset.w as (typeof WEAPON_IDS)[number]);
+      if (i >= 0) { this.game.input.switchTo = i; if (Save.settings.haptics) vibrate(8); }
+    });
     q('h-pause').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); this.game.pause(); });
     this.el.lock.addEventListener('pointerdown', () => { this.game.desktop.lock(); });
   }

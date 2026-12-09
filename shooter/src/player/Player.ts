@@ -118,7 +118,15 @@ export class Player {
     const s = Save.settings;
     const base = (input.touchActive ? 0.0036 * s.sensTouch : 0.0021 * s.sensMouse) * this.sensScale;
     const inv = s.invertY ? -1 : 1;
-    const dx = input.lookX * base, dy = input.lookY * base * inv;
+    let gain = 1;
+    if (input.touchActive && dt > 0 && s.touchAccel > 0) {
+      // Langsame Wischer = präzise, schnelle Wischer = größere Drehung (px/s → Faktor 1 … 1 + 1.4·accel)
+      const speed = Math.hypot(input.lookX, input.lookY) / dt;
+      const t = clamp((speed - 250) / 2200, 0, 1);
+      gain = 1 + s.touchAccel * 1.4 * t * t * (3 - 2 * t);
+      if (this.adsAmount > 0.5) gain = 1 + (gain - 1) * 0.5; // beim Zielen weniger Beschleunigung
+    }
+    const dx = input.lookX * base * gain, dy = input.lookY * base * inv * gain;
     input.lookX = 0; input.lookY = 0;
     this.yaw -= dx;
     this.pitch = clamp(this.pitch - dy, -85 * DEG, 85 * DEG);

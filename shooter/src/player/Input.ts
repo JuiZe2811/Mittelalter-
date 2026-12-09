@@ -106,7 +106,7 @@ export class DesktopInput {
   private mouseDown(e: MouseEvent): void {
     if (!this.enabled) return;
     if (!this.input.pointerLocked) { this.lock(); return; }
-    if (e.button === 0) this.input.fire = true;
+    if (e.button === 0) { this.input.fire = true; this.input.press('fireTap'); }
     if (e.button === 2) { if (Save.data.settings.adsToggle) this.input.ads = !this.input.ads; else this.input.ads = true; }
   }
   private mouseUp(e: MouseEvent): void {

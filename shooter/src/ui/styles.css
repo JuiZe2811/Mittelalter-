@@ -38,7 +38,7 @@ button { font: inherit; color: inherit; }
 #scope .dot { position: absolute; left: 50%; top: 50%; width: .5vh; height: .5vh; margin: -.25vh 0 0 -.25vh; border-radius: 50%; background: rgba(255, 40, 30, .9); }
 
 /* ───── HUD ───── */
-#hud { position: absolute; inset: 0; pointer-events: none; z-index: 5; display: none; padding: var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l); }
+#hud { position: absolute; inset: 0; pointer-events: none; z-index: 7; display: none; padding: var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l); }
 #hud.on { display: block; }
 .hud-txt { text-shadow: 0 .1rem .4rem rgba(0,0,0,.85), 0 0 .15rem rgba(0,0,0,.9); }
 .hud-wave { position: absolute; left: 2vw; top: 2.2vh; font-size: 1rem; }
@@ -86,7 +86,15 @@ body.touch .pausebtn { right: auto; left: 50%; transform: translateX(-50%); top:
 body.touch .hud-chal { font-size: .7rem; max-width: 13rem; gap: .25rem; margin-top: .45rem; }
 body.touch .hud-chal .bar { flex-basis: 2.4rem; }
 body.touch .hud-ammo .mag { font-size: 2.3rem; }
-body.touch .hud-ammo .pips, body.touch .hud-ammo .slots { display: none; }
+body.touch .hud-ammo .pips { display: none; }
+body.touch .hud-ammo .slots { gap: .45rem; margin-top: .5rem; }
+body.touch .hud-ammo .slots span { display: flex; align-items: center; justify-content: center; gap: .3rem; min-width: 3rem; height: 2.5rem; padding: 0 .7rem; font-size: .8rem; pointer-events: auto; touch-action: none; border-radius: .35rem; background: rgba(0,0,0,.5); }
+body.touch .hud-ammo .slots span.on { background: var(--accent); color: #130b04; border-color: var(--accent); }
+body.touch .hud-ammo .slots span b { font-size: .9rem; opacity: .7; }
+body.touch .hud-ammo .slots span.on b { opacity: 1; }
+body:not(.touch) .hud-ammo .slots span i { display: none; }
+.hud-ammo .slots span i { font-style: normal; letter-spacing: .08em; }
+body.touch .hud-ammo .slots span:not(.on) i { display: none; }
 body.touch .hud-health { left: 50%; bottom: 2.5vh; width: min(24vw, 14rem); }
 /* Fadenkreuz */
 .xh { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transition: opacity .12s; }
@@ -145,10 +153,17 @@ body.touch #touch.on { display: block; }
 .tz.l { left: 0; width: 42%; } .tz.r { right: 0; left: 42%; }
 .joy { position: absolute; width: 8.2rem; height: 8.2rem; margin: -4.1rem 0 0 -4.1rem; border-radius: 50%; border: 2px solid rgba(255,255,255,.38); background: rgba(255,255,255,.06); pointer-events: none; opacity: 0; transition: opacity .15s; }
 .joy.on { opacity: 1; }
-.joy.idle { opacity: .45; }
+.joy.idle { opacity: .4; }
+.joy::after { content: ''; position: absolute; inset: -.5rem; border-radius: 50%; border: 3px solid transparent; transition: border-color .12s, box-shadow .12s; }
+.joy.run::after { border-color: rgba(255,170,70,.9); box-shadow: 0 0 1.2rem rgba(255,138,31,.55); }
+.joy.run i { background: rgba(255,138,31,.55); border-color: #ffb066; }
 .joy i { position: absolute; left: 50%; top: 50%; width: 3.4rem; height: 3.4rem; margin: -1.7rem 0 0 -1.7rem; border-radius: 50%; background: rgba(255,255,255,.3); border: 2px solid rgba(255,255,255,.7); }
 .tbtn { position: absolute; display: flex; align-items: center; justify-content: center; border-radius: 50%; border: 2px solid rgba(255,255,255,.45); background: rgba(14,18,22,.45); color: #fff; font-size: .85rem; letter-spacing: .06em; touch-action: none; transform: translate(-50%, -50%); pointer-events: auto; text-transform: uppercase; }
-.tbtn.down { background: rgba(255,138,31,.55); border-color: #ffb066; }
+.tbtn::before { content: ''; position: absolute; inset: -.45rem; border-radius: 50%; }
+.tbtn { transition: background .06s, transform .06s; }
+.tbtn.down { background: rgba(255,138,31,.55); border-color: #ffb066; transform: translate(-50%, -50%) scale(.94); }
+.tbtn.fire { background: rgba(60,18,10,.5); border-width: 3px; }
+.tbtn.fire svg { width: 50%; height: 50%; stroke-width: 2.2; }
 .tbtn svg { width: 55%; height: 55%; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 .tbtn.fire { border-color: rgba(255,120,80,.8); }
 .tbtn .sub { position: absolute; bottom: -.1rem; font-size: .65rem; opacity: .8; pointer-events: none; }

@@ -61,6 +61,8 @@ export class WeaponSystem {
   scopeAmount = 0;
   /** Zielhilfe: Fadenkreuz liegt über einem Gegner */
   overEnemy = false;
+  /** Wird dieses Frame geschossen (Taste, kurzer Tipp oder Auto-Feuer)? */
+  firingNow = false;
   private overT = 0;
 
   // Sitzungsstatistik
@@ -160,7 +162,7 @@ export class WeaponSystem {
   update(dt: number): void {
     const p = this.player, inp = this.input, d = this.def;
     if (!this.enabled || !p.alive) {
-      this.prevFire = inp.fire;
+      this.prevFire = inp.fire; this.firingNow = false;
       this.adsAmount = damp(this.adsAmount, 0, 12, dt);
       this.scopeAmount = damp(this.scopeAmount, 0, 14, dt);
       this.applyCamera();
@@ -193,9 +195,15 @@ export class WeaponSystem {
     this.scopeAmount = d.scope ? smoothstep(0.78, 0.97, this.adsAmount) : 0;
 
     // ── Feuern
-    const fireEdge = inp.fire && !this.prevFire;
-    this.prevFire = inp.fire;
-    if (inp.fire) {
+    // Auto-Feuer (Touch, optional): beim Zielen auf einen Gegner automatisch schießen (nicht beim Scharfschützengewehr)
+    const autoF = inp.touchActive && Save.settings.autoFire && this.current !== 'sr' && this.adsAmount > 0.55 && this.overEnemy;
+    // Ein sehr kurzer Tipp (Drücken + Loslassen zwischen zwei Frames) zählt trotzdem als Schuss
+    const tap = inp.consume('fireTap');
+    const firing = inp.fire || tap || autoF;
+    this.firingNow = firing;
+    const fireEdge = firing && !this.prevFire;
+    this.prevFire = firing;
+    if (firing) {
       // Schrotflinte unterbricht das Nachladen
       if (this.current === 'sg' && (this.st === 'shell' || this.st === 'shellEnd') && this.ammo.sg.mag > 0) { this.st = 'ready'; this.vm.stopAnim(); }
       const ready = this.st === 'ready' && this.fireCd <= 0 && !p.sprinting;
@@ -206,7 +214,7 @@ export class WeaponSystem {
       }
     }
     // Leeres Magazin: automatisch nachladen (Reserve vorhanden), sobald nichts anderes läuft
-    if (this.st === 'ready' && this.ammo[this.current].mag === 0 && this.ammo[this.current].reserve > 0 && this.fireCd <= 0 && !inp.fire) this.tryReload();
+    if (this.st === 'ready' && this.ammo[this.current].mag === 0 && this.ammo[this.current].reserve > 0 && this.fireCd <= 0 && !firing) this.tryReload();
 
     this.applyCamera();
     this.aimTarget(dt);
@@ -466,5 +474,5 @@ export class WeaponSystem {
   }
 
   /** Waffen-Eingaben für das Viewmodel */
-  get vmFiring(): boolean { return this.input.fire && this.st === 'ready' && this.ammo[this.current].mag > 0; }
+  get vmFiring(): boolean { return this.firingNow && this.st === 'ready' && this.ammo[this.current].mag > 0; }
 }

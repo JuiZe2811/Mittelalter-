@@ -23,6 +23,11 @@ export interface Settings {
   crouchToggle: boolean;
   adsToggle: boolean;
   screenShake: number;
+  /** Wisch-Beschleunigung (0 = linear, 1 = stark) */
+  touchAccel: number;
+  /** schießt automatisch, solange man zielt und das Fadenkreuz auf einem Gegner liegt (nicht Scharfschütze) */
+  autoFire: boolean;
+  touchLayoutVer: number;
   touchLayout: Record<string, TouchButtonLayout>;
 }
 
@@ -54,7 +59,8 @@ export interface SaveData { v: number; settings: Settings; profile: Profile }
 export const DEFAULT_SETTINGS: Settings = {
   quality: 'auto', resolutionScale: 1, fov: 62, sensMouse: 1, sensTouch: 1, adsSens: 0.7, invertY: false,
   aimAssist: true, masterVol: 0.8, sfxVol: 1, musicVol: 0.55, haptics: true, showFps: false,
-  touchOpacity: 0.85, touchScale: 1, leftFire: true, autoSprint: true, crouchToggle: true, adsToggle: false, screenShake: 1, touchLayout: {},
+  touchOpacity: 0.85, touchScale: 1, leftFire: true, autoSprint: true, crouchToggle: true, adsToggle: false, screenShake: 1,
+  touchAccel: 0.5, autoFire: false, touchLayoutVer: 2, touchLayout: {},
 };
 
 export const DEFAULT_STATS: Stats = {
@@ -79,9 +85,12 @@ class SaveSystemImpl {
       const raw = localStorage.getItem(KEY);
       if (raw) {
         const p = JSON.parse(raw) as Partial<SaveData>;
+        const st = { ...clone(DEFAULT_SETTINGS), ...(p.settings ?? {}) };
+        // Neues Standard-Layout der Touch-Tasten: alte, gespeicherte Anordnung einmalig zurücksetzen
+        if (st.touchLayoutVer !== DEFAULT_SETTINGS.touchLayoutVer) { st.touchLayout = {}; st.touchLayoutVer = DEFAULT_SETTINGS.touchLayoutVer; }
         this.data = {
           v: 1,
-          settings: { ...clone(DEFAULT_SETTINGS), ...(p.settings ?? {}) },
+          settings: st,
           profile: {
             xp: p.profile?.xp ?? 0,
             stats: { ...clone(DEFAULT_STATS), ...(p.profile?.stats ?? {}), weaponKills: { ...DEFAULT_STATS.weaponKills, ...(p.profile?.stats?.weaponKills ?? {}) } },

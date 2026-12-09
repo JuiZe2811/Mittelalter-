@@ -105,7 +105,7 @@ export class Screens {
         try { localStorage.setItem(HELP_KEY, '1'); } catch { /* ignorieren */ }
         if (this.returnTo === 'main' && this.game.state === 'menu') g.startRun(); else this.show(this.returnTo);
         break;
-      case 'toggle': { const k = a.dataset.k as keyof typeof DEFAULT_SETTINGS; (Save.settings as unknown as Record<string, unknown>)[k] = !Save.settings[k]; Save.save(); g.applySettings(); a.classList.toggle('on'); g.audio.uiClick(); break; }
+      case 'toggle': { const k = a.dataset.k as keyof typeof DEFAULT_SETTINGS; (Save.settings as unknown as Record<string, unknown>)[k] = !Save.settings[k]; Save.save(); g.applySettings(); a.classList.toggle('on'); g.audio.uiClick(); g.mobile?.layout(); break; }
       case 'seg': this.setSeg(a.dataset.k!, v); break;
       case 'layout': g.mobile?.startEdit(); this.show(null); break;
       case 'reset': if (confirm('Fortschritt und Statistik wirklich zurücksetzen?')) { Save.resetProgress(); g.applyLoadout(); this.show('main'); } break;
@@ -238,9 +238,10 @@ export class Screens {
             <kbd>Shift</kbd><span>Sprinten</span><kbd>Strg / C</kbd><span>Ducken</span><kbd>Leertaste</kbd><span>Springen</span><kbd>R</kbd><span>Nachladen</span>
             <kbd>1 2 3 / Rad</kbd><span>Waffe wechseln</span><kbd>Q</kbd><span>Letzte Waffe</span><kbd>Esc / P</kbd><span>Pause</span></div></div>
           <div class="panel"><div class="subttl" style="margin-top:0">Touch</div><div class="keys">
-            <kbd>Links</kbd><span>Schwebender Joystick (weit drücken = Sprint)</span><kbd>Rechts</kbd><span>Wischen zum Umsehen</span>
-            <kbd>Feuer</kbd><span>Schießen (Zielhilfe aktiv)</span><kbd>Ziel</kbd><span>Zielen</span><kbd>R</kbd><span>Nachladen</span>
-            <kbd>▲ ▼</kbd><span>Springen / Ducken</span><kbd>⇄</kbd><span>Waffe wechseln</span><kbd>Layout</kbd><span>Tasten in den Einstellungen verschieben</span></div></div>
+            <kbd>Links</kbd><span>Schwebender Joystick – ganz nach vorn schieben = Sprint</span><kbd>Rechts</kbd><span>Wischen zum Umsehen</span>
+            <kbd>Feuer</kbd><span>Schießen – Finger auf der Taste ziehen = gleichzeitig zielen</span><kbd>Ziel</kbd><span>Antippen = Zielen an/aus · Halten = nur solange gehalten</span>
+            <kbd>Laden</kbd><span>Nachladen (leeres Magazin lädt automatisch)</span><kbd>▲ ▼</kbd><span>Springen / Ducken</span>
+            <kbd>1 2 3</kbd><span>Waffe oben rechts direkt antippen</span><kbd>Layout</kbd><span>Tasten in den Einstellungen verschieben</span></div></div>
         </div>
         <div class="desc" style="margin-top:1rem;max-width:none">Überlebe Welle um Welle. Kopftreffer sind tödlicher. Explosive Fässer reißen Gegner mit. Gegner nutzen Deckung, flankieren und hören Schüsse – bleib in Bewegung. Sammle Munition und Sanitätskästen ein.</div></div>
         <div class="head-row" style="margin-top:.8rem"><span></span>${first ? '<button class="btn primary" data-act="helpdone" style="min-width:16rem">Verstanden – los!</button>' : '<button class="btn sm" data-act="back">Zurück</button>'}</div>
@@ -277,19 +278,26 @@ export class Screens {
         ${this.rangeRow('Musik', 'musicVol', 0, 1, 0.05, pct)}
         <div class="grp">Zielen</div>
         ${this.rangeRow('Maus-Empfindlichkeit', 'sensMouse', 0.2, 3, 0.05, (v) => v.toFixed(2))}
-        ${this.rangeRow('Touch-Empfindlichkeit', 'sensTouch', 0.2, 3, 0.05, (v) => v.toFixed(2))}
         ${this.rangeRow('Empfindlichkeit beim Zielen', 'adsSens', 0.2, 1.5, 0.05, pct)}
         ${this.toggleRow('Y-Achse invertieren', 'invertY')}
         ${this.toggleRow('Zielen per Umschalten (Maus)', 'adsToggle')}
-        ${this.toggleRow('Zielhilfe (Touch)', 'aimAssist')}
       </div>`;
     } else {
       body = `<div class="set">
-        <div class="grp">Touch-Steuerung</div>
-        ${this.rangeRow('Tastentransparenz', 'touchOpacity', 0.2, 1, 0.05, pct)}
-        ${this.rangeRow('Tastengröße', 'touchScale', 0.7, 1.5, 0.05, pct)}
-        ${this.toggleRow('Automatisch sprinten', 'autoSprint')}
+        <div class="grp">Zielen &amp; Umsehen</div>
+        ${this.rangeRow('Wisch-Empfindlichkeit', 'sensTouch', 0.2, 3, 0.05, (v) => v.toFixed(2))}
+        ${this.rangeRow('Wisch-Beschleunigung', 'touchAccel', 0, 1, 0.05, pct)}
+        ${this.rangeRow('Empfindlichkeit beim Zielen', 'adsSens', 0.2, 1.5, 0.05, pct)}
+        ${this.toggleRow('Zielhilfe', 'aimAssist')}
+        ${this.toggleRow('Auto-Feuer (beim Zielen auf Gegner)', 'autoFire')}
+        ${this.toggleRow('Y-Achse invertieren', 'invertY')}
+        <div class="grp">Bewegung</div>
+        ${this.toggleRow('Sprint: Joystick ganz nach vorn', 'autoSprint')}
         ${this.toggleRow('Ducken umschalten', 'crouchToggle')}
+        <div class="grp">Tasten</div>
+        ${this.rangeRow('Tastengröße', 'touchScale', 0.7, 1.5, 0.05, pct)}
+        ${this.rangeRow('Tastentransparenz', 'touchOpacity', 0.2, 1, 0.05, pct)}
+        ${this.toggleRow('Zweite Feuertaste links', 'leftFire')}
         ${this.toggleRow('Vibration', 'haptics')}
         <label>Tastenlayout</label><div><button class="btn sm" data-act="layout">Layout bearbeiten</button></div>
       </div>`;

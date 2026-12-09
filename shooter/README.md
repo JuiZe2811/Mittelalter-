@@ -28,17 +28,21 @@ Nützliche URL-Parameter: `?q=low|medium|high|ultra` (Qualität erzwingen), `?au
 | --- | --- | --- |
 | Bewegen | `W A S D` | Schwebender Joystick (linke Bildschirmhälfte) |
 | Umsehen | Maus | Wischen (rechte Bildschirmhälfte) |
-| Feuern | linke Maustaste | Feuer-Taste (rechts, optional zusätzlich links) |
-| Zielen (ADS / Zielfernrohr) | rechte Maustaste | Ziel-Taste |
+| Feuern | linke Maustaste | Feuer-Taste (rechts, optional zusätzlich links). **Finger auf der Taste ziehen = gleichzeitig zielen** |
+| Zielen (ADS / Zielfernrohr) | rechte Maustaste | Ziel-Taste: Antippen = an/aus, Halten = nur solange gehalten |
 | Nachladen | `R` | Laden-Taste |
 | Springen | `Leertaste` | Sprung-Taste |
 | Ducken | `Strg` / `C` | Ducken-Taste (Umschalten oder Halten) |
-| Sprinten | `Shift` | automatisch beim Vorwärtslaufen (abschaltbar) |
-| Waffenwechsel | `1` `2` `3`, Mausrad; `Q` = zuletzt benutzte Waffe | Waffen-Taste |
+| Sprinten | `Shift` | Joystick ganz nach vorn schieben (Ring leuchtet orange; abschaltbar, dann eigene Sprint-Taste) |
+| Waffenwechsel | `1` `2` `3`, Mausrad; `Q` = zuletzt benutzte Waffe | Waffen-Chips oben rechts direkt antippen |
 | Pause | `Esc` | Pause-Taste oben mittig |
 
-Touch: Mehrfachberührung (Laufen + Umsehen + Feuern gleichzeitig), Aim-Assist (abschaltbar), Layout-Editor
-(Tasten verschieben/skalieren), Empfindlichkeit, Deckkraft und Tastengröße in den Einstellungen.
+Touch-Besonderheiten: Mehrfachberührung (Laufen + Umsehen + Feuern gleichzeitig); der rechte Daumen ruht auf FEUER und
+kann dort ziehen, um zu zielen (kleine Totzone gegen Zittern); sehr kurze Taps gehen auch bei niedriger Bildrate nicht
+verloren; Wisch-Beschleunigung (langsam = präzise, schnell = weite Drehung); Zielhilfe und optionales Auto-Feuer
+(schießt nur beim Zielen auf einen Gegner, nicht mit dem Scharfschützengewehr); Tasten respektieren Notch und
+Gestenleiste; die Android-Zurück-Geste pausiert statt die Seite zu verlassen; Vibration bei Tastendruck. In den
+Einstellungen (Touch): Empfindlichkeit, Beschleunigung, Tastengröße/-transparenz, zweite Feuertaste, Layout-Editor.
 Im Hochformat erscheint ein „Gerät drehen“-Hinweis.
 
 ## Spielprinzip
