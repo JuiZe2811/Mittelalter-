@@ -26,24 +26,27 @@ Nützliche URL-Parameter: `?q=low|medium|high|ultra` (Qualität erzwingen), `?au
 
 | Aktion | Desktop | Touch |
 | --- | --- | --- |
-| Bewegen | `W A S D` | Schwebender Joystick (linke Bildschirmhälfte) |
-| Umsehen | Maus | Wischen (rechte Bildschirmhälfte) |
-| Feuern | linke Maustaste | Feuer-Taste (rechts, optional zusätzlich links). **Finger auf der Taste ziehen = gleichzeitig zielen** |
-| Zielen (ADS / Zielfernrohr) | rechte Maustaste | Ziel-Taste: Antippen = an/aus, Halten = nur solange gehalten |
-| Nachladen | `R` | Laden-Taste |
+| Bewegen | `W A S D` | Joystick unten links (fest oder dynamisch, Größe/Empfindlichkeit einstellbar) |
+| Umsehen | Maus | Wischen auf der freien rechten Bildschirmfläche |
+| Feuern | linke Maustaste | Feuer-Taste; Voll-Auto hält durch, halbautomatische Waffen schießen einzeln. Daumen auf der Taste ziehen = gleichzeitig umsehen |
+| Zielen (ADS / Zielfernrohr) | rechte Maustaste | Ziel-Taste: Halten (Standard) oder Umschalten |
+| Nachladen | `R` | Laden-Taste (leeres Magazin lädt automatisch) |
 | Springen | `Leertaste` | Sprung-Taste |
 | Ducken | `Strg` / `C` | Ducken-Taste (Umschalten oder Halten) |
 | Sprinten | `Shift` | Joystick ganz nach vorn schieben (Ring leuchtet orange; abschaltbar, dann eigene Sprint-Taste) |
-| Waffenwechsel | `1` `2` `3`, Mausrad; `Q` = zuletzt benutzte Waffe | Waffen-Chips oben rechts direkt antippen |
+| Waffenwechsel | `1` `2` `3`, Mausrad; `Q` = zuletzt benutzte Waffe | Waffen-Taste (nächste Waffe) |
 | Pause | `Esc` | Pause-Taste oben mittig |
 
-Touch-Besonderheiten: Mehrfachberührung (Laufen + Umsehen + Feuern gleichzeitig); der rechte Daumen ruht auf FEUER und
-kann dort ziehen, um zu zielen (kleine Totzone gegen Zittern); sehr kurze Taps gehen auch bei niedriger Bildrate nicht
-verloren; Wisch-Beschleunigung (langsam = präzise, schnell = weite Drehung); Zielhilfe und optionales Auto-Feuer
-(schießt nur beim Zielen auf einen Gegner, nicht mit dem Scharfschützengewehr); Tasten respektieren Notch und
-Gestenleiste; die Android-Zurück-Geste pausiert statt die Seite zu verlassen; Vibration bei Tastendruck. In den
-Einstellungen (Touch): Empfindlichkeit, Beschleunigung, Tastengröße/-transparenz, zweite Feuertaste, Layout-Editor.
-Im Hochformat erscheint ein „Gerät drehen“-Hinweis.
+### Touch-Steuerung (2.0)
+
+- **Aufgeräumtes HUD:** nur Joystick, Feuer, Ziel, Waffe, Laden, Sprung, Ducken – ohne Beschriftungen; Aufgabenliste im Spiel ausgeblendet; die Bildmitte und der obere rechte Bereich bleiben frei zum Wischen. Ein zweiter Feuerbutton (z. B. für Linkshänder) ist optional.
+- **Mehrfinger:** Jede Berührung wird über ihre Pointer-ID unabhängig verwaltet (Joystick, Kamera, jede Taste). Ein losgelassener Finger bricht keine anderen Eingaben ab; bei Pause, Fokusverlust, Zustandswechsel werden alle Eingaben sauber zurückgesetzt. Zoom, Scrollen, Browser-Gesten und die Android-Zurück-Geste sind unterbunden.
+- **Kamera:** getrennte horizontale/vertikale Empfindlichkeit, Wisch-Beschleunigung (langsam = präzise, schnell = weite Drehung), Y-Invertierung, Zielhilfe, optionales Auto-Feuer (nur beim Zielen auf einen Gegner, nicht mit dem Scharfschützengewehr).
+- **HUD-Editor (Einstellungen → Steuerung):** Elemente verschieben, vergrößern/verkleinern, einzeln blasser/deckender machen, auf Standard zurücksetzen; Linkshänder-Modus spiegelt das Layout. Alles bleibt dauerhaft gespeichert. Die Tasten berücksichtigen Notch und Gestenleiste. Im Hochformat erscheint ein „Gerät drehen“-Hinweis.
+
+### Zielen (ADS)
+
+Pro Waffe und Visier eigene Zielposition: Die Waffe wird beim Zielen leicht verkleinert und weiter vom Auge gehalten, der Schaftklotz wird per Nahclip ausgeblendet, Visiergläser sind fast durchsichtig und die Rahmen dünn (Rotpunkt/Holo), das ACOG ist ein offener Tubus, Kimme und Korn sitzen genau auf der Sichtlinie. Das Heranzoomen ist moderat (Kimme/Rotpunkt/Holo ca. 10–15 %, ACOG 40 %, Scharfschützen-Zielfernrohr mit Overlay). Die Bewegung folgt einer weichen Kurve mit leichtem Bogen und Atembewegung. Rückstoß: Sturmgewehr mit wiederholbarem, lernbarem Muster plus kleiner Streuung.
 
 ## Spielprinzip
 

@@ -118,8 +118,13 @@ export class Screens {
     if (k === 'quality') {
       Save.settings.quality = v as typeof Save.settings.quality; Save.save();
       if (v !== 'auto') g.setQuality(v as QualityId);
-      this.renderSettings();
+    } else if (k === 'adsMode') {
+      Save.settings.adsToggle = v === 'toggle'; Save.save();
+    } else if (k === 'joyMode') {
+      Save.settings.joyMode = v === 'dynamic' ? 'dynamic' : 'fixed'; Save.save();
+      g.mobile?.layout();
     }
+    this.renderSettings();
   }
 
   private equip(kind: string, id: string): void {
@@ -238,10 +243,10 @@ export class Screens {
             <kbd>Shift</kbd><span>Sprinten</span><kbd>Strg / C</kbd><span>Ducken</span><kbd>Leertaste</kbd><span>Springen</span><kbd>R</kbd><span>Nachladen</span>
             <kbd>1 2 3 / Rad</kbd><span>Waffe wechseln</span><kbd>Q</kbd><span>Letzte Waffe</span><kbd>Esc / P</kbd><span>Pause</span></div></div>
           <div class="panel"><div class="subttl" style="margin-top:0">Touch</div><div class="keys">
-            <kbd>Links</kbd><span>Schwebender Joystick – ganz nach vorn schieben = Sprint</span><kbd>Rechts</kbd><span>Wischen zum Umsehen</span>
-            <kbd>Feuer</kbd><span>Schießen – Finger auf der Taste ziehen = gleichzeitig zielen</span><kbd>Ziel</kbd><span>Antippen = Zielen an/aus · Halten = nur solange gehalten</span>
+            <kbd>Links</kbd><span>Joystick – ganz nach vorn = Sprint (fest oder dynamisch einstellbar)</span><kbd>Rechts</kbd><span>Wischen zum Umsehen</span>
+            <kbd>Feuer</kbd><span>Schießen – Daumen auf der Taste ziehen = gleichzeitig umsehen</span><kbd>Ziel</kbd><span>Halten = zielen (Umschalten in den Einstellungen)</span>
             <kbd>Laden</kbd><span>Nachladen (leeres Magazin lädt automatisch)</span><kbd>▲ ▼</kbd><span>Springen / Ducken</span>
-            <kbd>1 2 3</kbd><span>Waffe oben rechts direkt antippen</span><kbd>Layout</kbd><span>Tasten in den Einstellungen verschieben</span></div></div>
+            <kbd>⇄</kbd><span>Nächste Waffe</span><kbd>HUD</kbd><span>Tasten verschieben, skalieren und ausblenden: Einstellungen → Steuerung</span></div></div>
         </div>
         <div class="desc" style="margin-top:1rem;max-width:none">Überlebe Welle um Welle. Kopftreffer sind tödlicher. Explosive Fässer reißen Gegner mit. Gegner nutzen Deckung, flankieren und hören Schüsse – bleib in Bewegung. Sammle Munition und Sanitätskästen ein.</div></div>
         <div class="head-row" style="margin-top:.8rem"><span></span>${first ? '<button class="btn primary" data-act="helpdone" style="min-width:16rem">Verstanden – los!</button>' : '<button class="btn sm" data-act="back">Zurück</button>'}</div>
@@ -256,11 +261,16 @@ export class Screens {
     return `<label>${label}</label><div><button class="sw ${Save.settings[k] ? 'on' : ''}" data-act="toggle" data-k="${k}" aria-label="${label}"></button></div>`;
   }
 
+  private segRow(label: string, key: string, cur: string, opts: [string, string][]): string {
+    return `<label>${label}</label><div class="seg">${opts.map(([v, n]) => `<button class="${cur === v ? 'on' : ''}" data-act="seg" data-k="${key}" data-v="${v}">${n}</button>`).join('')}</div>`;
+  }
+
   private renderSettings(): void {
     const el = this.screens.get('settings')!;
     el.className = 'screen dark on';
     const s = Save.settings;
     const pct = (v: number): string => Math.round(v * 100) + '%';
+    const dec = (v: number): string => v.toFixed(2);
     const q = ['auto', 'low', 'medium', 'high', 'ultra'] as const;
     const qn: Record<string, string> = { auto: 'Auto', low: 'Niedrig', medium: 'Mittel', high: 'Hoch', ultra: 'Ultra' };
     let body = '';
@@ -271,43 +281,50 @@ export class Screens {
         ${this.rangeRow('Auflösung', 'resolutionScale', 0.5, 1, 0.05, pct)}
         ${this.rangeRow('Sichtfeld (FOV)', 'fov', 50, 90, 1, (v) => v + '°')}
         ${this.toggleRow('FPS-Anzeige', 'showFps')}
-        ${this.rangeRow('Kamerawackeln', 'screenShake', 0, 1.5, 0.1, pct)}
         <div class="grp">Ton</div>
         ${this.rangeRow('Gesamtlautstärke', 'masterVol', 0, 1, 0.05, pct)}
         ${this.rangeRow('Effekte', 'sfxVol', 0, 1, 0.05, pct)}
         ${this.rangeRow('Musik', 'musicVol', 0, 1, 0.05, pct)}
-        <div class="grp">Zielen</div>
-        ${this.rangeRow('Maus-Empfindlichkeit', 'sensMouse', 0.2, 3, 0.05, (v) => v.toFixed(2))}
-        ${this.rangeRow('Empfindlichkeit beim Zielen', 'adsSens', 0.2, 1.5, 0.05, pct)}
-        ${this.toggleRow('Y-Achse invertieren', 'invertY')}
-        ${this.toggleRow('Zielen per Umschalten (Maus)', 'adsToggle')}
       </div>`;
     } else {
       body = `<div class="set">
-        <div class="grp">Zielen &amp; Umsehen</div>
-        ${this.rangeRow('Wisch-Empfindlichkeit', 'sensTouch', 0.2, 3, 0.05, (v) => v.toFixed(2))}
-        ${this.rangeRow('Wisch-Beschleunigung', 'touchAccel', 0, 1, 0.05, pct)}
+        <div class="grp">Kamera</div>
+        ${this.rangeRow('Horizontal – Touch', 'sensTouch', 0.2, 3, 0.05, dec)}
+        ${this.rangeRow('Horizontal – Maus', 'sensMouse', 0.2, 3, 0.05, dec)}
+        ${this.rangeRow('Vertikal (relativ)', 'sensY', 0.4, 1.8, 0.05, dec)}
+        ${this.rangeRow('Beschleunigung beim Wischen', 'touchAccel', 0, 1, 0.05, pct)}
+        ${this.toggleRow('Kamera invertieren (Y-Achse)', 'invertY')}
+        <div class="grp">Zielen</div>
+        ${this.segRow('Zielmodus', 'adsMode', s.adsToggle ? 'toggle' : 'hold', [['hold', 'Halten'], ['toggle', 'Umschalten']])}
         ${this.rangeRow('Empfindlichkeit beim Zielen', 'adsSens', 0.2, 1.5, 0.05, pct)}
         ${this.toggleRow('Zielhilfe', 'aimAssist')}
         ${this.toggleRow('Auto-Feuer (beim Zielen auf Gegner)', 'autoFire')}
-        ${this.toggleRow('Y-Achse invertieren', 'invertY')}
-        <div class="grp">Bewegung</div>
-        ${this.toggleRow('Sprint: Joystick ganz nach vorn', 'autoSprint')}
+        <div class="grp">Bewegung &amp; Kamerabewegung</div>
+        ${this.toggleRow('Automatisch sprinten (Joystick ganz nach vorn)', 'autoSprint')}
         ${this.toggleRow('Ducken umschalten', 'crouchToggle')}
-        <div class="grp">Tasten</div>
-        ${this.rangeRow('Tastengröße', 'touchScale', 0.7, 1.5, 0.05, pct)}
-        ${this.rangeRow('Tastentransparenz', 'touchOpacity', 0.2, 1, 0.05, pct)}
-        ${this.toggleRow('Zweite Feuertaste links', 'leftFire')}
+        ${this.rangeRow('Head Bobbing (0 = aus)', 'headBob', 0, 1.5, 0.05, pct)}
+        ${this.rangeRow('Waffenwippen', 'weaponBob', 0, 1.5, 0.05, pct)}
+        ${this.rangeRow('Kamerawackeln beim Schießen', 'screenShake', 0, 1.5, 0.1, pct)}
+        <div class="grp">Touch-Steuerung</div>
+        ${this.segRow('Joystick', 'joyMode', s.joyMode, [['fixed', 'Fest'], ['dynamic', 'Dynamisch']])}
+        ${this.rangeRow('Joystickgröße', 'joySize', 0.7, 1.5, 0.05, pct)}
+        ${this.rangeRow('Joystick-Empfindlichkeit', 'joySens', 0.6, 1.6, 0.05, dec)}
+        ${this.rangeRow('Buttongröße', 'touchScale', 0.7, 1.5, 0.05, pct)}
+        ${this.rangeRow('Buttontransparenz', 'touchOpacity', 0.2, 1, 0.05, pct)}
+        ${this.toggleRow('Linkshänder-Modus', 'leftHanded')}
+        ${this.toggleRow('Zweiter Feuerbutton', 'leftFire')}
+        ${this.toggleRow('Feuer-Taste ziehen = Umsehen', 'fireDrag')}
         ${this.toggleRow('Vibration', 'haptics')}
-        <label>Tastenlayout</label><div><button class="btn sm" data-act="layout">Layout bearbeiten</button></div>
+        <label>HUD anpassen</label><div><button class="btn sm" data-act="layout">HUD-Editor öffnen</button></div>
       </div>`;
     }
     el.innerHTML = `
       <div class="wide">
         <div class="head-row"><h2 class="title">Einstel<b>lungen</b></h2><button class="btn sm" data-act="back">Zurück</button></div>
-        <div class="tabs"><button class="tab ${this.setTab === 'allgemein' ? 'on' : ''}" data-act="settab" data-v="allgemein">Allgemein</button><button class="tab ${this.setTab === 'touch' ? 'on' : ''}" data-act="settab" data-v="touch">Touch</button></div>
+        <div class="tabs"><button class="tab ${this.setTab === 'allgemein' ? 'on' : ''}" data-act="settab" data-v="allgemein">Allgemein</button><button class="tab ${this.setTab === 'steuerung' ? 'on' : ''}" data-act="settab" data-v="steuerung">Steuerung</button></div>
         <div class="scroll">${body}</div>
       </div>`;
+    const decKeys = new Set(['sensMouse', 'sensTouch', 'sensY', 'joySens']);
     el.querySelectorAll('input[type=range]').forEach((inp) => {
       inp.addEventListener('input', () => {
         const i = inp as HTMLInputElement;
@@ -315,9 +332,9 @@ export class Screens {
         const v = parseFloat(i.value);
         (Save.settings as unknown as Record<string, number>)[k] = v;
         const out = i.nextElementSibling as HTMLElement;
-        out.textContent = k === 'fov' ? v + '°' : k === 'sensMouse' || k === 'sensTouch' ? v.toFixed(2) : Math.round(v * 100) + '%';
+        out.textContent = k === 'fov' ? v + '°' : decKeys.has(k) ? v.toFixed(2) : Math.round(v * 100) + '%';
         Save.save(); this.game.applySettings();
-        if (k === 'touchOpacity' || k === 'touchScale') this.game.mobile?.layout();
+        this.game.mobile?.layout();
       });
     });
   }

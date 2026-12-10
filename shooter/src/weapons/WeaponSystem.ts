@@ -26,7 +26,8 @@ export interface HitInfo {
 }
 
 /** Zoomfaktoren der Visiere für das Sturmgewehr. */
-const OPTIC_FOV: Record<string, number> = { iron: 0.88, reddot: 0.82, holo: 0.8, acog: 0.5 };
+// Moderates Heranzoomen: die Umgebung bleibt gut sichtbar
+const OPTIC_FOV: Record<string, number> = { iron: 0.9, reddot: 0.87, holo: 0.85, acog: 0.6 };
 
 export interface Ammo { mag: number; reserve: number }
 
@@ -45,6 +46,8 @@ export class WeaponSystem {
   private fireCd = 0;
   private heat = 0;
   private prevFire = false;
+  /** Schüsse der laufenden Salve (für das Rückstoßmuster) und Zeit seit dem letzten Schuss */
+  private burstN = 0; private sinceShot = 9;
   private shotCount = 0;
   private pending: WeaponId | null = null;
   private last: WeaponId = 'sr';
@@ -108,7 +111,7 @@ export class WeaponSystem {
   reset(): void {
     for (const id of WEAPON_IDS) { const d = WEAPONS[id]; this.ammo[id].mag = d.mag; this.ammo[id].reserve = d.reserve; }
     this.current = 'ar'; this.last = 'sr'; this.pending = null;
-    this.fireCd = 0; this.heat = 0; this.prevFire = false; this.shotCount = 0; this.adsAmount = 0; this.scopeAmount = 0;
+    this.fireCd = 0; this.heat = 0; this.prevFire = false; this.burstN = 0; this.shotCount = 0; this.adsAmount = 0; this.scopeAmount = 0;
     this.pendingCasing = false; this.noiseT = 0;
     this.vm.equip('ar');
     this.beginDraw();
@@ -170,6 +173,8 @@ export class WeaponSystem {
     }
     this.fireCd -= dt;
     this.noiseT -= dt;
+    this.sinceShot += dt;
+    if (this.sinceShot > 0.4) this.burstN = 0;
     this.heat = Math.max(0, this.heat - dt * (d.id === 'ar' ? 4.2 : 3));
     this.stT += dt;
 
@@ -403,8 +408,18 @@ export class WeaponSystem {
     // Rückstoß
     const adsMul = lerp(1, d.adsRecoilMul, this.adsAmount);
     const cm = p.crouch > 0.5 ? 0.85 : 1;
-    const pitch = rnd(d.recoilPitch[0], d.recoilPitch[1]) * DEG * adsMul * cm;
-    const yaw = rnd(d.recoilYaw[0], d.recoilYaw[1]) * DEG * adsMul * cm;
+    // Rückstoß: bei Dauerfeuer ein wiederholbares Muster (lernbar) mit kleiner Streuung; sonst Zufall im Bereich
+    const n = this.burstN++; this.sinceShot = 0;
+    let pitch: number, yaw: number;
+    if (d.recoilPattern) {
+      const ramp = Math.min(1, n / 8); // Hochschlagen baut sich über die ersten Schüsse auf
+      pitch = lerp(d.recoilPitch[0], d.recoilPitch[1], ramp) * (0.92 + Math.random() * 0.16) * DEG * adsMul * cm;
+      const pm = d.recoilPattern[n % d.recoilPattern.length];
+      yaw = (pm * d.recoilYaw[1] + (Math.random() - 0.5) * 0.08) * DEG * adsMul * cm;
+    } else {
+      pitch = rnd(d.recoilPitch[0], d.recoilPitch[1]) * DEG * adsMul * cm;
+      yaw = rnd(d.recoilYaw[0], d.recoilYaw[1]) * DEG * adsMul * cm;
+    }
     p.addRecoil(pitch, yaw);
     p.camKick.pitch += d.kick * 0.5 * adsMul;
     p.addShake(d.id === 'sg' ? 0.35 : d.id === 'sr' ? 0.3 : 0.06);

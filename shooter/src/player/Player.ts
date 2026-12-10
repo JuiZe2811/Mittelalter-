@@ -126,7 +126,7 @@ export class Player {
       gain = 1 + s.touchAccel * 1.4 * t * t * (3 - 2 * t);
       if (this.adsAmount > 0.5) gain = 1 + (gain - 1) * 0.5; // beim Zielen weniger Beschleunigung
     }
-    const dx = input.lookX * base * gain, dy = input.lookY * base * inv * gain;
+    const dx = input.lookX * base * gain, dy = input.lookY * base * inv * gain * s.sensY;
     input.lookX = 0; input.lookY = 0;
     this.yaw -= dx;
     this.pitch = clamp(this.pitch - dy, -85 * DEG, 85 * DEG);
@@ -161,7 +161,7 @@ export class Player {
     const ml = Math.hypot(mx, my);
     if (ml > 1) { mx /= ml; my /= ml; }
     const fwd = my > 0.3 && Math.abs(mx) < 0.75;
-    const wantSprint = (input.sprintHeld || (Save.settings.autoSprint && input.touchActive && ml > 0.92)) && fwd && this.crouch < 0.3 && this.adsAmount < 0.3 && this.onGround;
+    const wantSprint = (input.sprintHeld || (Save.settings.autoSprint && input.touchActive && ml > 0.92)) && fwd && !input.ads && this.crouch < 0.3 && this.adsAmount < 0.3 && this.onGround; // Zielen bricht den Sprint ab
     this.sprinting = wantSprint && !input.fire;
     this.moveVec(dt, mx, my, this.sprinting);
 
@@ -279,8 +279,9 @@ export class Player {
 
   /** Kamera positionieren. */
   applyCamera(cam: THREE.PerspectiveCamera, baseFov: number): void {
-    const bx = Math.cos(this.bobPhase) * 0.016 * this.bobAmp * (1 - this.adsAmount * 0.85);
-    const by = Math.abs(Math.sin(this.bobPhase)) * 0.026 * this.bobAmp * (1 - this.adsAmount * 0.85) - 0.012 * this.bobAmp;
+    const hb = Save.settings.headBob; // 0 = aus
+    const bx = Math.cos(this.bobPhase) * 0.016 * this.bobAmp * hb * (1 - this.adsAmount * 0.85);
+    const by = Math.abs(Math.sin(this.bobPhase)) * 0.026 * this.bobAmp * hb * (1 - this.adsAmount * 0.85) - 0.012 * this.bobAmp * hb;
     const tr = this.trauma * this.trauma;
     const t = this.shakeT;
     const shx = (Math.sin(t * 1.3) + Math.sin(t * 2.7 + 1.0) * 0.5) * 0.02 * tr;

@@ -31,6 +31,8 @@ export interface WeaponDef {
   recoilPitch: [number, number];
   recoilYaw: [number, number];
   adsRecoilMul: number;
+  /** Wiederholbares Seitenmuster des Rückstoßes (Faktoren −1…1 je Schuss einer Salve, wird wiederholt) */
+  recoilPattern?: number[];
   kick: number;
   range: [number, number];
   farMul: number;
@@ -55,7 +57,8 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     auto: true, rpm: 760, damage: 23, pellets: 1, headMul: 2.2, limbMul: 0.75, mag: 30, reserve: 180,
     reloadTime: 2.05, reloadEmptyTime: 2.55, cycleTime: 0,
     hipSpread: 2.1, adsSpread: 0.22, moveSpread: 1.4, perShotSpread: 0.16,
-    recoilPitch: [0.38, 0.62], recoilYaw: [-0.26, 0.26], adsRecoilMul: 0.7, kick: 0.018,
+    recoilPitch: [0.38, 0.62], recoilYaw: [-0.26, 0.26], adsRecoilMul: 0.7,
+    recoilPattern: [0, -0.35, -0.7, -0.9, -0.6, -0.1, 0.4, 0.8, 1, 0.85, 0.45, 0, -0.5, -0.9, -1, -0.55, 0, 0.5, 0.9, 1], kick: 0.018,
     range: [35, 90], farMul: 0.55, adsTime: 0.2, drawTime: 0.55, adsFov: 0.82, scope: false, moveMul: 1,
     flash: 1, tracerEvery: 3, pierce: 0.25, casing: 'rifle', startMags: 5,
   },
@@ -65,7 +68,7 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     auto: false, rpm: 90, damage: 12.5, pellets: 9, headMul: 1.6, limbMul: 0.8, mag: 8, reserve: 48,
     reloadTime: 0, reloadEmptyTime: 0, shell: { start: 0.55, per: 0.52, end: 0.5 }, cycleTime: 0.62,
     hipSpread: 3.9, adsSpread: 2.6, moveSpread: 1.0, perShotSpread: 0, recoilPitch: [3.2, 4.0], recoilYaw: [-0.9, 0.9],
-    adsRecoilMul: 0.8, kick: 0.07, range: [9, 26], farMul: 0.2, adsTime: 0.24, drawTime: 0.65, adsFov: 0.9, scope: false, moveMul: 0.96,
+    adsRecoilMul: 0.8, kick: 0.07, range: [9, 26], farMul: 0.2, adsTime: 0.24, drawTime: 0.65, adsFov: 0.92, scope: false, moveMul: 0.96,
     flash: 1.4, tracerEvery: 0, pierce: 0, casing: 'shell', startMags: 3,
   },
   sr: {
