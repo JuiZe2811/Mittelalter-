@@ -450,6 +450,7 @@ export class Game {
     this.dmgFlash = Math.max(0, this.dmgFlash - dt * 1.6);
     this.updateWallPush(dt);
     const w = this.weapons;
+    this.vm.bobScale = Save.settings.weaponBob;
     this.vm.update(dt, {
       ads: w.adsAmount, sprint: p.sprinting, speed01: p.speed / 4.3, onGround: p.onGround, crouch: p.crouch,
       swayX: p.swayX, swayY: p.swayY, wallPush: this.wallPush, time: this.time, firing: w.vmFiring,

@@ -1,6 +1,7 @@
 import type { QualitySetting } from '../game/Quality';
 
-export interface TouchButtonLayout { x: number; y: number; s: number }
+/** Position (Anteil des sicheren Bereichs), Größenfaktor und optionale eigene Deckkraft eines Touch-Elements */
+export interface TouchButtonLayout { x: number; y: number; s: number; o?: number }
 
 export interface Settings {
   quality: QualitySetting;
@@ -8,6 +9,8 @@ export interface Settings {
   fov: number;
   sensMouse: number;
   sensTouch: number;
+  /** vertikale Empfindlichkeit relativ zur horizontalen (Maus und Touch) */
+  sensY: number;
   adsSens: number;
   invertY: boolean;
   aimAssist: boolean;
@@ -23,6 +26,22 @@ export interface Settings {
   crouchToggle: boolean;
   adsToggle: boolean;
   screenShake: number;
+  /** Wisch-Beschleunigung (0 = linear, 1 = stark) */
+  touchAccel: number;
+  /** Joystick: fest an einer Position oder dynamisch dort, wo der Daumen aufsetzt */
+  joyMode: 'fixed' | 'dynamic';
+  joySize: number;
+  joySens: number;
+  /** Layout spiegeln: Joystick rechts, Kamera/Feuer links */
+  leftHanded: boolean;
+  /** Finger auf der Feuer-Taste ziehen = gleichzeitig umsehen */
+  fireDrag: boolean;
+  /** Stärke von Kopfwippen (Kamera) und Waffenwippen; 0 = aus */
+  headBob: number;
+  weaponBob: number;
+  /** schießt automatisch, solange man zielt und das Fadenkreuz auf einem Gegner liegt (nicht Scharfschütze) */
+  autoFire: boolean;
+  touchLayoutVer: number;
   touchLayout: Record<string, TouchButtonLayout>;
 }
 
@@ -52,9 +71,11 @@ export interface Profile { xp: number; stats: Stats; loadout: Loadout }
 export interface SaveData { v: number; settings: Settings; profile: Profile }
 
 export const DEFAULT_SETTINGS: Settings = {
-  quality: 'auto', resolutionScale: 1, fov: 62, sensMouse: 1, sensTouch: 1, adsSens: 0.7, invertY: false,
+  quality: 'auto', resolutionScale: 1, fov: 62, sensMouse: 1, sensTouch: 1, sensY: 1, adsSens: 0.7, invertY: false,
   aimAssist: true, masterVol: 0.8, sfxVol: 1, musicVol: 0.55, haptics: true, showFps: false,
-  touchOpacity: 0.85, touchScale: 1, leftFire: true, autoSprint: true, crouchToggle: true, adsToggle: false, screenShake: 1, touchLayout: {},
+  touchOpacity: 0.85, touchScale: 1, leftFire: false, autoSprint: true, crouchToggle: true, adsToggle: false, screenShake: 1,
+  touchAccel: 0.5, joyMode: 'fixed', joySize: 1, joySens: 1, leftHanded: false, fireDrag: true, headBob: 1, weaponBob: 1,
+  autoFire: false, touchLayoutVer: 3, touchLayout: {},
 };
 
 export const DEFAULT_STATS: Stats = {
@@ -79,9 +100,12 @@ class SaveSystemImpl {
       const raw = localStorage.getItem(KEY);
       if (raw) {
         const p = JSON.parse(raw) as Partial<SaveData>;
+        const st = { ...clone(DEFAULT_SETTINGS), ...(p.settings ?? {}) };
+        // Neues Standard-Layout der Touch-Tasten: alte, gespeicherte Anordnung einmalig zurücksetzen
+        if (st.touchLayoutVer !== DEFAULT_SETTINGS.touchLayoutVer) { st.touchLayout = {}; st.leftFire = DEFAULT_SETTINGS.leftFire; st.touchLayoutVer = DEFAULT_SETTINGS.touchLayoutVer; }
         this.data = {
           v: 1,
-          settings: { ...clone(DEFAULT_SETTINGS), ...(p.settings ?? {}) },
+          settings: st,
           profile: {
             xp: p.profile?.xp ?? 0,
             stats: { ...clone(DEFAULT_STATS), ...(p.profile?.stats ?? {}), weaponKills: { ...DEFAULT_STATS.weaponKills, ...(p.profile?.stats?.weaponKills ?? {}) } },
