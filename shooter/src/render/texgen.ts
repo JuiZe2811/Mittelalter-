@@ -488,16 +488,17 @@ const polymer: Recipe = (n, seed) => {
   for (let y = 0; y < n; y++) {
     for (let x = 0; x < n; x++) {
       const u = x / n, v = y / n, i = y * n + x;
-      const cell = 32;
+      // feine Noppung statt grober Punkte: wirkt aus nächster Nähe (Zielen) ruhig
+      const cell = 80;
       const cu = (u * cell) % 1 - 0.5, cv = (v * cell) % 1 - 0.5;
-      const dot = 1 - sstep(0.18, 0.4, Math.hypot(cu, cv));
+      const dot = 1 - sstep(0.2, 0.42, Math.hypot(cu, cv));
       const f = fbm(L, u, v, 8, 8, 3);
-      const g = 0.5 + (f - 0.5) * 0.12 - dot * 0.04;
-      h[i] = dot * 0.9 + f * 0.1;
-      put(o, i, g, g, g, 0.62 - dot * 0.08 + (f - 0.5) * 0.1, 0.0);
+      const g = 0.5 + (f - 0.5) * 0.12 - dot * 0.025;
+      h[i] = dot * 0.35 + f * 0.25;
+      put(o, i, g, g, g, 0.62 - dot * 0.05 + (f - 0.5) * 0.1, 0.0);
     }
   }
-  o.normal = heightToNormal(h, n, n * 0.05);
+  o.normal = heightToNormal(h, n, n * 0.03);
   return o;
 };
 

@@ -26,7 +26,8 @@ export interface HitInfo {
 }
 
 /** Zoomfaktoren der Visiere für das Sturmgewehr. */
-const OPTIC_FOV: Record<string, number> = { iron: 0.88, reddot: 0.82, holo: 0.8, acog: 0.5 };
+// Moderates Heranzoomen: die Umgebung bleibt gut sichtbar
+const OPTIC_FOV: Record<string, number> = { iron: 0.9, reddot: 0.87, holo: 0.85, acog: 0.6 };
 
 export interface Ammo { mag: number; reserve: number }
 
@@ -45,6 +46,8 @@ export class WeaponSystem {
   private fireCd = 0;
   private heat = 0;
   private prevFire = false;
+  /** Schüsse der laufenden Salve (für das Rückstoßmuster) und Zeit seit dem letzten Schuss */
+  private burstN = 0; private sinceShot = 9;
   private shotCount = 0;
   private pending: WeaponId | null = null;
   private last: WeaponId = 'sr';
@@ -61,6 +64,8 @@ export class WeaponSystem {
   scopeAmount = 0;
   /** Zielhilfe: Fadenkreuz liegt über einem Gegner */
   overEnemy = false;
+  /** Wird dieses Frame geschossen (Taste, kurzer Tipp oder Auto-Feuer)? */
+  firingNow = false;
   private overT = 0;
 
   // Sitzungsstatistik
@@ -106,7 +111,7 @@ export class WeaponSystem {
   reset(): void {
     for (const id of WEAPON_IDS) { const d = WEAPONS[id]; this.ammo[id].mag = d.mag; this.ammo[id].reserve = d.reserve; }
     this.current = 'ar'; this.last = 'sr'; this.pending = null;
-    this.fireCd = 0; this.heat = 0; this.prevFire = false; this.shotCount = 0; this.adsAmount = 0; this.scopeAmount = 0;
+    this.fireCd = 0; this.heat = 0; this.prevFire = false; this.burstN = 0; this.shotCount = 0; this.adsAmount = 0; this.scopeAmount = 0;
     this.pendingCasing = false; this.noiseT = 0;
     this.vm.equip('ar');
     this.beginDraw();
@@ -160,7 +165,7 @@ export class WeaponSystem {
   update(dt: number): void {
     const p = this.player, inp = this.input, d = this.def;
     if (!this.enabled || !p.alive) {
-      this.prevFire = inp.fire;
+      this.prevFire = inp.fire; this.firingNow = false;
       this.adsAmount = damp(this.adsAmount, 0, 12, dt);
       this.scopeAmount = damp(this.scopeAmount, 0, 14, dt);
       this.applyCamera();
@@ -168,6 +173,8 @@ export class WeaponSystem {
     }
     this.fireCd -= dt;
     this.noiseT -= dt;
+    this.sinceShot += dt;
+    if (this.sinceShot > 0.4) this.burstN = 0;
     this.heat = Math.max(0, this.heat - dt * (d.id === 'ar' ? 4.2 : 3));
     this.stT += dt;
 
@@ -193,9 +200,15 @@ export class WeaponSystem {
     this.scopeAmount = d.scope ? smoothstep(0.78, 0.97, this.adsAmount) : 0;
 
     // ── Feuern
-    const fireEdge = inp.fire && !this.prevFire;
-    this.prevFire = inp.fire;
-    if (inp.fire) {
+    // Auto-Feuer (Touch, optional): beim Zielen auf einen Gegner automatisch schießen (nicht beim Scharfschützengewehr)
+    const autoF = inp.touchActive && Save.settings.autoFire && this.current !== 'sr' && this.adsAmount > 0.55 && this.overEnemy;
+    // Ein sehr kurzer Tipp (Drücken + Loslassen zwischen zwei Frames) zählt trotzdem als Schuss
+    const tap = inp.consume('fireTap');
+    const firing = inp.fire || tap || autoF;
+    this.firingNow = firing;
+    const fireEdge = firing && !this.prevFire;
+    this.prevFire = firing;
+    if (firing) {
       // Schrotflinte unterbricht das Nachladen
       if (this.current === 'sg' && (this.st === 'shell' || this.st === 'shellEnd') && this.ammo.sg.mag > 0) { this.st = 'ready'; this.vm.stopAnim(); }
       const ready = this.st === 'ready' && this.fireCd <= 0 && !p.sprinting;
@@ -206,7 +219,7 @@ export class WeaponSystem {
       }
     }
     // Leeres Magazin: automatisch nachladen (Reserve vorhanden), sobald nichts anderes läuft
-    if (this.st === 'ready' && this.ammo[this.current].mag === 0 && this.ammo[this.current].reserve > 0 && this.fireCd <= 0 && !inp.fire) this.tryReload();
+    if (this.st === 'ready' && this.ammo[this.current].mag === 0 && this.ammo[this.current].reserve > 0 && this.fireCd <= 0 && !firing) this.tryReload();
 
     this.applyCamera();
     this.aimTarget(dt);
@@ -395,8 +408,18 @@ export class WeaponSystem {
     // Rückstoß
     const adsMul = lerp(1, d.adsRecoilMul, this.adsAmount);
     const cm = p.crouch > 0.5 ? 0.85 : 1;
-    const pitch = rnd(d.recoilPitch[0], d.recoilPitch[1]) * DEG * adsMul * cm;
-    const yaw = rnd(d.recoilYaw[0], d.recoilYaw[1]) * DEG * adsMul * cm;
+    // Rückstoß: bei Dauerfeuer ein wiederholbares Muster (lernbar) mit kleiner Streuung; sonst Zufall im Bereich
+    const n = this.burstN++; this.sinceShot = 0;
+    let pitch: number, yaw: number;
+    if (d.recoilPattern) {
+      const ramp = Math.min(1, n / 8); // Hochschlagen baut sich über die ersten Schüsse auf
+      pitch = lerp(d.recoilPitch[0], d.recoilPitch[1], ramp) * (0.92 + Math.random() * 0.16) * DEG * adsMul * cm;
+      const pm = d.recoilPattern[n % d.recoilPattern.length];
+      yaw = (pm * d.recoilYaw[1] + (Math.random() - 0.5) * 0.08) * DEG * adsMul * cm;
+    } else {
+      pitch = rnd(d.recoilPitch[0], d.recoilPitch[1]) * DEG * adsMul * cm;
+      yaw = rnd(d.recoilYaw[0], d.recoilYaw[1]) * DEG * adsMul * cm;
+    }
     p.addRecoil(pitch, yaw);
     p.camKick.pitch += d.kick * 0.5 * adsMul;
     p.addShake(d.id === 'sg' ? 0.35 : d.id === 'sr' ? 0.3 : 0.06);
@@ -466,5 +489,5 @@ export class WeaponSystem {
   }
 
   /** Waffen-Eingaben für das Viewmodel */
-  get vmFiring(): boolean { return this.input.fire && this.st === 'ready' && this.ammo[this.current].mag > 0; }
+  get vmFiring(): boolean { return this.firingNow && this.st === 'ready' && this.ammo[this.current].mag > 0; }
 }

@@ -8,11 +8,16 @@ import { clamp, damp, lerp, rnd } from '../core/math';
 import { flashStarTex, softDot } from '../render/Sprites';
 
 interface Hip { p: [number, number, number]; r: [number, number, number] }
+// Hüfthaltung: etwas weiter rechts/unten/hinten als zuvor, damit die Waffe weniger Bildfläche belegt
 const HIP: Record<WeaponId, Hip> = {
-  ar: { p: [0.155, -0.205, -0.36], r: [0.0, 0.05, 0.0] },
-  sg: { p: [0.155, -0.215, -0.38], r: [0.0, 0.05, 0.0] },
-  sr: { p: [0.16, -0.225, -0.42], r: [0.0, 0.05, 0.0] },
+  ar: { p: [0.172, -0.222, -0.4], r: [0.0, 0.05, 0.0] },
+  sg: { p: [0.172, -0.232, -0.42], r: [0.0, 0.05, 0.0] },
+  sr: { p: [0.176, -0.245, -0.46], r: [0.0, 0.05, 0.0] },
 };
+/** Beim Zielen wird die Waffe leicht verkleinert (wie weiter weg gehalten), damit sie weniger Bildfläche belegt */
+const ADS_SCALE = 0.9;
+/** Weiche Zielkurve (smootherstep): langsamer Start, kontrolliertes Ende */
+const ease = (t: number): number => { const x = clamp(t, 0, 1); return x * x * x * (x * (x * 6 - 15) + 10); };
 
 const POUCH: HandPose = {
   pos: new THREE.Vector3(-0.2, -0.4, -0.06),
@@ -68,6 +73,8 @@ export class Viewmodel {
   debugPose: { p: [number, number, number]; r: [number, number, number] } | null = null;
   /** Waffen-Offset durch Zustände, für Treffer-Reaktionen */
   private bump = { x: 0, y: 0, z: 0 };
+  /** Stärke von Waffenwippen/Schwanken (Einstellung), 0 = aus */
+  bobScale = 1;
 
   constructor(private lib: MaterialLib, private scene: THREE.Scene, private camera: THREE.Camera) {
     this.root.add(this.wn);
@@ -139,8 +146,8 @@ export class Viewmodel {
   get gun(): GunModel { return this.guns[this.current]; }
   /** Sichtlinie (ADS): Zielposition der Waffe in Kameraraum */
   private adsPos(): THREE.Vector3 {
-    const g = this.gun;
-    return _v.set(-g.sight.x, -g.sight.y, -g.sightDist - g.sight.z);
+    const g = this.gun, k = ADS_SCALE;
+    return _v.set(-g.sight.x * k, -g.sight.y * k, -g.sightDist - g.sight.z * k);
   }
 
   /** Animation starten. */
@@ -206,7 +213,9 @@ export class Viewmodel {
         else ch[k] = damp(ch[k] ?? 0, 0, 14, dt);
       }
     }
-    const adsA = s.ads;
+    const adsRaw = s.ads;
+    const adsA = ease(adsRaw);               // weiche Kurve für Position/Haltung
+    const arc = Math.sin(Math.PI * clamp(adsRaw, 0, 1)); // 0 am Anfang/Ende, 1 in der Mitte → sanfter Bogen beim Anlegen
     // Basisposition
     const hip = HIP[this.current];
     const ap = this.adsPos();
@@ -214,16 +223,21 @@ export class Viewmodel {
       lerp(hip.p[0], ap.x, adsA), lerp(hip.p[1], ap.y, adsA), lerp(hip.p[2], ap.z, adsA),
     );
     let rx = lerp(hip.r[0], 0, adsA), ry = lerp(hip.r[1], 0, adsA), rz = 0;
+    pos.y += arc * 0.011; pos.x += arc * 0.006; rz += arc * 0.03; rx += arc * 0.02;
 
     // Kopfwippen / Atmung
     this.bob += dt * (6.5 + this.moveA * 4.5 + (s.sprint ? 3 : 0));
     const bobK = (1 - adsA * 0.85);
     const sw = Math.sin(this.bob), sw2 = Math.sin(this.bob * 2);
-    const bobAmp = this.moveA * bobK * (1 - this.sprintA * 0.2);
+    const bobAmp = this.moveA * bobK * (1 - this.sprintA * 0.2) * this.bobScale;
     pos.x += sw * 0.0065 * bobAmp;
     pos.y += (Math.abs(sw2) * 0.0045 - 0.002) * bobAmp + Math.sin(s.time * 1.35) * 0.0009 * (1 - adsA * 0.7);
     pos.z += sw2 * 0.002 * bobAmp;
     rz += sw * 0.012 * bobAmp; ry += sw * 0.01 * bobAmp;
+    // Atmung im Zielmodus (leichtes, langsames Wandern der Waffe)
+    const br = adsA * (1 - this.moveA * 0.5);
+    pos.x += Math.sin(s.time * 1.15) * 0.0006 * br; pos.y += Math.sin(s.time * 1.6 + 1.0) * 0.0009 * br;
+    rx += Math.sin(s.time * 1.6 + 1.0) * 0.0017 * br; ry += Math.sin(s.time * 1.15) * 0.0013 * br;
     // Verzögerung beim Umsehen
     pos.x += -s.swayX * 0.0016 * (1 - adsA * 0.6);
     pos.y += s.swayY * 0.0012 * (1 - adsA * 0.6);
@@ -248,7 +262,12 @@ export class Viewmodel {
     if (this.debugPose) { pos.set(...this.debugPose.p); rx = this.debugPose.r[0]; ry = this.debugPose.r[1]; rz = this.debugPose.r[2]; }
     this.wn.position.copy(pos);
     this.wn.rotation.set(rx, ry, rz, 'YXZ');
+    this.wn.scale.setScalar(lerp(1, ADS_SCALE, adsA));
     this.wn.updateMatrix();
+    // Beim Zielen rückt die Nahclip-Ebene vor: das dem Auge zu nahe Schaftende verdeckt so nicht die Bildmitte
+    const vmCam = this.camera as THREE.PerspectiveCamera;
+    const nearWant = 0.01 + (this.current === 'sr' ? 0.1 : 0.17) * adsA;
+    if (Math.abs(vmCam.near - nearWant) > 0.003) { vmCam.near = nearWant; vmCam.updateProjectionMatrix(); }
 
     // Bewegliche Teile
     const n = g.nodes;
